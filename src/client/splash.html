@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pairwise</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .splash-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 24px;
+        border: 1px solid #000543;
+        background-color: #00011b;
+        text-align: center;
+        max-width: 300px;
+      }
+      .splash-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 18px);
+        gap: 4px;
+      }
+      .splash-cell {
+        width: 18px;
+        height: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .splash-title {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .splash-desc {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.78);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="splash-card">
+      <div class="splash-grid" aria-hidden="true">
+        <span class="splash-cell" style="background: #ffffff"></span>
+        <span class="splash-cell" style="background: #0038ff"></span>
+        <span class="splash-cell" style="background: #ff3b30"></span>
+        <span class="splash-cell" style="background: #ffd60a"></span>
+        <span class="splash-cell" style="background: #30d158"></span>
+        <span class="splash-cell" style="background: #0038ff"></span>
+      </div>
+      <h1 class="splash-title">Pairwise</h1>
+      <p class="splash-desc">Make every color pair touch at least once.</p>
+    </main>
+  </body>
+</html>
