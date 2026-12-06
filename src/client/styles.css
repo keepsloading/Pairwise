@@ -174,14 +174,19 @@ button:disabled {
   animation: stage-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.play-top-actions {
-  position: absolute;
-  top: 14px;
-  right: 18px;
+.play-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  z-index: 5;
+  justify-content: center;
+  gap: 14px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.play-actions.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .play-header {

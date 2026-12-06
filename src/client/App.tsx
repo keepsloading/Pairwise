@@ -1461,32 +1461,6 @@ export default function App() {
     const promptReady = appReady && playTileStep >= 4;
     return (
       <div className="app-shell">
-        <div className="play-top-actions">
-          <button
-            type="button"
-            className="icon-trigger"
-            aria-label="Leaderboard"
-            onClick={() => {
-              sound.playTap();
-              setShowSheet(true);
-            }}
-            data-tip="Leaderboard (L)"
-            data-tip-pos="bottom"
-          >
-            <RankIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-trigger"
-            onClick={handleToggleMute}
-            aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-            data-tip={muted ? 'Unmute (M)' : 'Mute (M)'}
-            data-tip-pos="bottom"
-            data-tip-align="right"
-          >
-            <AudioIcon muted={muted} />
-          </button>
-        </div>
         <main className="play-screen">
           <div className={`play-header ${promptReady ? 'visible' : ''}`}>
             <span className="play-title">Pairwise</span>
@@ -1530,6 +1504,30 @@ export default function App() {
               <span className="play-caption-desktop">Enter / Space to play</span>
               <span className="play-caption-mobile">Tap to play</span>
             </span>
+          </div>
+
+          <div className={`play-actions ${promptReady ? 'visible' : ''}`}>
+            <button
+              type="button"
+              className="icon-trigger"
+              aria-label="Leaderboard"
+              onClick={() => {
+                sound.playTap();
+                setShowSheet(true);
+              }}
+              data-tip="Leaderboard (L)"
+            >
+              <RankIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-trigger"
+              onClick={handleToggleMute}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+              data-tip={muted ? 'Unmute (M)' : 'Mute (M)'}
+            >
+              <AudioIcon muted={muted} />
+            </button>
           </div>
         </main>
         {leaderboardAndClearModals}
