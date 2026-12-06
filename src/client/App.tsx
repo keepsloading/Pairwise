@@ -346,7 +346,7 @@ export default function App() {
     () => savedLocal?.msByBoard ?? { 0: 0, 1: 0, 2: 0 }
   );
   const [selectedColor, setSelectedColor] = useState<number>(0);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
   const [hintDismissed, setHintDismissed] = useState<boolean>(false);
   const [flashingPairs, setFlashingPairs] = useState<Set<string>>(new Set());
   const [flashingCells, setFlashingCells] = useState<Set<number>>(new Set());
