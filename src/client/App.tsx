@@ -285,6 +285,16 @@ function formatTimer(ms: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+function formatDurationLabel(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  const mins = Math.floor(seconds / 60);
+  const remSecs = seconds % 60;
+  if (mins > 0) {
+    return remSecs > 0 ? `${mins}m ${remSecs}s` : `${mins} ${mins === 1 ? 'min' : 'mins'}`;
+  }
+  return `${seconds}s`;
+}
+
 function hasSeenTutorial(): boolean {
   try {
     return window.localStorage.getItem(TUTORIAL_STORAGE_KEY) === '1';
@@ -664,6 +674,7 @@ export default function App() {
     setPracticeMsByDiff((prev) => ({ ...prev, [diff]: 0 }));
     setPracticeSolvedByDiff((prev) => ({ ...prev, [diff]: false }));
     setPracticeMode(true);
+    setViewMode('game');
     setShowSheet(false);
     setHoveredPair(null);
   }, []);
@@ -673,6 +684,7 @@ export default function App() {
       if (practiceBoards[diff] && !practiceSolvedByDiff[diff]) {
         setPracticeDiff(diff);
         setPracticeMode(true);
+        setViewMode('game');
         setShowSheet(false);
         setHoveredPair(null);
         return;
@@ -903,6 +915,10 @@ export default function App() {
     (sum, i) => sum + (progress[i]?.solved ? progress[i].moves : 0),
     0
   );
+  const totalDailyMs = ([0, 1, 2] as const).reduce<number>(
+    (sum, i) => sum + (progress[i]?.solved ? progress[i].elapsedMs : 0),
+    0
+  );
   const totalPar = useMemo(() => boards.reduce((sum, b) => sum + b.par, 0), [boards]);
 
   const showHint = !practiceMode && activeBoardIdx === 0 && !hintDismissed && !progress[0]?.solved;
@@ -916,7 +932,36 @@ export default function App() {
       const key = e.key.toLowerCase();
 
       if (viewMode === 'play') {
-        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+        if (showClearConfirm) {
+          if (e.key === 'Escape' || key === 'n') {
+            e.preventDefault();
+            sound.playTap();
+            setShowClearConfirm(false);
+          } else if (e.key === 'Enter' || key === 'y') {
+            e.preventDefault();
+            e.stopPropagation();
+            void handleDeleteData();
+          }
+          return;
+        }
+        if (e.key === 'Escape' && showSheet) {
+          e.preventDefault();
+          sound.playTap();
+          setShowSheet(false);
+          return;
+        }
+        if (key === 'l') {
+          e.preventDefault();
+          sound.playTap();
+          setShowSheet((prev) => !prev);
+          return;
+        }
+        if (key === 'm') {
+          e.preventDefault();
+          handleToggleMute();
+          return;
+        }
+        if (!showSheet && (e.key === 'Enter' || e.key === ' ') && !e.repeat) {
           e.preventDefault();
           e.stopPropagation();
           handlePlayTileTap();
@@ -1198,10 +1243,250 @@ export default function App() {
     };
   });
 
+  const leaderboardAndClearModals = (
+    <>
+      {showSheet && (
+        <section className="sheet-overlay" aria-label="Daily summary and leaderboard">
+          <div className="sheet-header">
+            <div className="brand-group">
+              <button
+                type="button"
+                className="brand-home"
+                onClick={goHome}
+                data-tip="Home"
+                data-tip-pos="bottom"
+                data-tip-align="left"
+              >
+                Pairwise
+              </button>
+              <span className="brand-day">{dateLabel}</span>
+            </div>
+            <button
+              type="button"
+              className="icon-trigger"
+              aria-label="Close"
+              data-tip="Close (Esc)"
+              data-tip-pos="bottom"
+              data-tip-align="right"
+              onClick={() => {
+                sound.playTap();
+                setShowSheet(false);
+              }}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+
+          <div className="sheet-body">
+            <div className="my-tiles-row">
+              {([0, 1, 2] as const).map((idx) => {
+                const p = progress[idx];
+                const solved = Boolean(p?.solved);
+                const underPar = solved && p.moves <= boards[idx].par;
+                const colorMeta = TILE_COLORS[idx + 1];
+                return (
+                  <div key={idx} className="result-tile-col">
+                    <button
+                      type="button"
+                      className={`result-tile ${solved ? '' : 'open'}`}
+                      style={
+                        solved
+                          ? { backgroundColor: colorMeta.bg, color: colorMeta.fg }
+                          : undefined
+                      }
+                      onClick={() => {
+                        sound.playTap();
+                        setPracticeMode(false);
+                        setActiveBoardIdx(idx);
+                        setViewMode('game');
+                        setShowSheet(false);
+                      }}
+                      aria-label={`Board ${idx + 1}`}
+                    >
+                      {solved ? <ColorMark colorIndex={idx + 1} size={16} /> : idx + 1}
+                    </button>
+                    {solved && (
+                      <span className="result-tile-meta num">
+                        {p.moves}m{underPar ? ' ★' : ''}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {solvedBoardsCount === 3 && avgMoves !== null && (
+              <div className="avg-line num">
+                {totalDailyMoves} moves ({formatDurationLabel(totalDailyMs)}) · avg {avgMoves}
+              </div>
+            )}
+
+            <div className="lb-list">
+              {leaderboard.length === 0 ? (
+                <div className="lb-empty">No scores yet</div>
+              ) : (
+                leaderboard.map((entry) => (
+                  <div key={entry.userId} className="lb-row">
+                    <span className="lb-left">
+                      <span className="num">#{entry.rank}</span>
+                      <span>u/{entry.username}</span>
+                    </span>
+                    <span className="lb-left num">
+                      <span className="lb-dots" aria-hidden="true">
+                        {[0, 1, 2].map((b) => (
+                          <span
+                            key={b}
+                            className="lb-mini-tile"
+                            style={{
+                              backgroundColor:
+                                b < entry.boardsSolved ? TILE_COLORS[b + 1].bg : '#222230',
+                            }}
+                          />
+                        ))}
+                      </span>
+                      <span>
+                        {entry.totalMoves} moves · {formatDurationLabel(entry.totalMs)}
+                        {entry.boardsSolved === 3 && entry.totalMoves <= totalPar ? ' ★' : ''}
+                      </span>
+                    </span>
+                  </div>
+                ))
+              )}
+              {playerRank !== null && (
+                <div className="lb-row me">
+                  <span>You · #{playerRank}</span>
+                  <span className="num">
+                    {totalDailyMoves} moves · {formatDurationLabel(totalDailyMs)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="action-tiles-row">
+              {solvedBoardsCount > 0 && (
+                <div className="action-tile-col">
+                  <button
+                    type="button"
+                    className="action-tile share-tile"
+                    onClick={() => void handleShare()}
+                    disabled={sharedToday}
+                    aria-label={sharedToday ? 'Shared' : 'Share'}
+                    data-tip={sharedToday ? 'Shared today' : 'Post to comments'}
+                  >
+                    <ShareIcon />
+                  </button>
+                  <span className="action-tile-label">
+                    {sharedToday ? 'Shared' : 'Share'}
+                  </span>
+                </div>
+              )}
+
+              <div className="action-tile-col">
+                <button
+                  type="button"
+                  className="action-tile practice-tile"
+                  onClick={() => {
+                    sound.playTap();
+                    switchPracticeDiff(practiceDiff);
+                  }}
+                  aria-label="Practice"
+                  data-tip="Endless random boards"
+                >
+                  <PlayIcon />
+                </button>
+                <span className="action-tile-label">Practice</span>
+              </div>
+            </div>
+
+            {shareStatus && <div className="share-note">{shareStatus}</div>}
+          </div>
+
+          <div className="sheet-footer">
+            <button
+              type="button"
+              className="text-trigger"
+              onClick={() => {
+                sound.playTap();
+                setShowClearConfirm(true);
+              }}
+            >
+              Clear data
+            </button>
+            <span className="num">{totalCompletions} solved</span>
+          </div>
+        </section>
+      )}
+
+      {showClearConfirm && (
+        <div
+          className="confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Clear data confirmation"
+        >
+          <div className="confirm-title">Clear data?</div>
+          <div className="action-tiles-row">
+            <div className="action-tile-col">
+              <button
+                type="button"
+                className="action-tile confirm-yes-tile"
+                onClick={() => void handleDeleteData()}
+                aria-label="Yes, clear data"
+              >
+                <CheckIcon />
+              </button>
+              <span className="action-tile-label">Yes</span>
+            </div>
+            <div className="action-tile-col">
+              <button
+                type="button"
+                className="action-tile confirm-no-tile"
+                onClick={() => {
+                  sound.playTap();
+                  setShowClearConfirm(false);
+                }}
+                aria-label="No, keep data"
+              >
+                <CloseIcon />
+              </button>
+              <span className="action-tile-label">No</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   if (viewMode === 'play') {
     const promptReady = appReady && playTileStep >= 4;
     return (
       <div className="app-shell">
+        <div className="play-top-actions">
+          <button
+            type="button"
+            className="icon-trigger"
+            aria-label="Leaderboard"
+            onClick={() => {
+              sound.playTap();
+              setShowSheet(true);
+            }}
+            data-tip="Leaderboard (L)"
+            data-tip-pos="bottom"
+          >
+            <RankIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-trigger"
+            onClick={handleToggleMute}
+            aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            data-tip={muted ? 'Unmute (M)' : 'Mute (M)'}
+            data-tip-pos="bottom"
+            data-tip-align="right"
+          >
+            <AudioIcon muted={muted} />
+          </button>
+        </div>
         <main className="play-screen">
           <div className={`play-header ${promptReady ? 'visible' : ''}`}>
             <span className="play-title">Pairwise</span>
@@ -1247,6 +1532,7 @@ export default function App() {
             </span>
           </div>
         </main>
+        {leaderboardAndClearModals}
       </div>
     );
   }
@@ -1781,174 +2067,7 @@ export default function App() {
         })}
       </footer>
 
-      {showSheet && (
-        <section className="sheet-overlay" aria-label="Daily summary and leaderboard">
-          <div className="sheet-header">
-            <div className="brand-group">
-              <button
-                type="button"
-                className="brand-home"
-                onClick={goHome}
-                data-tip="Home"
-                data-tip-pos="bottom"
-                data-tip-align="left"
-              >
-                Pairwise
-              </button>
-              <span className="brand-day">{dateLabel}</span>
-            </div>
-            <button
-              type="button"
-              className="icon-trigger"
-              aria-label="Close"
-              data-tip="Close (Esc)"
-              data-tip-pos="bottom"
-              data-tip-align="right"
-              onClick={() => {
-                sound.playTap();
-                setShowSheet(false);
-              }}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-
-          <div className="sheet-body">
-            <div className="my-tiles-row">
-              {([0, 1, 2] as const).map((idx) => {
-                const p = progress[idx];
-                const solved = Boolean(p?.solved);
-                const underPar = solved && p.moves <= boards[idx].par;
-                const colorMeta = TILE_COLORS[idx + 1];
-                return (
-                  <div key={idx} className="result-tile-col">
-                    <button
-                      type="button"
-                      className={`result-tile ${solved ? '' : 'open'}`}
-                      style={
-                        solved
-                          ? { backgroundColor: colorMeta.bg, color: colorMeta.fg }
-                          : undefined
-                      }
-                      onClick={() => {
-                        sound.playTap();
-                        setPracticeMode(false);
-                        setActiveBoardIdx(idx);
-                        setShowSheet(false);
-                      }}
-                      aria-label={`Board ${idx + 1}`}
-                    >
-                      {solved ? <ColorMark colorIndex={idx + 1} size={16} /> : idx + 1}
-                    </button>
-                    {solved && (
-                      <span className="result-tile-meta num">
-                        {p.moves}m{underPar ? ' ★' : ''}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {solvedBoardsCount === 3 && avgMoves !== null && (
-              <div className="avg-line num">
-                {totalDailyMoves} moves · avg {avgMoves}
-              </div>
-            )}
-
-            <div className="lb-list">
-              {leaderboard.length === 0 ? (
-                <div className="lb-empty">No scores yet</div>
-              ) : (
-                leaderboard.map((entry) => (
-                  <div key={entry.userId} className="lb-row">
-                    <span className="lb-left">
-                      <span className="num">#{entry.rank}</span>
-                      <span>u/{entry.username}</span>
-                    </span>
-                    <span className="lb-left num">
-                      <span className="lb-dots" aria-hidden="true">
-                        {[0, 1, 2].map((b) => (
-                          <span
-                            key={b}
-                            className="lb-mini-tile"
-                            style={{
-                              backgroundColor:
-                                b < entry.boardsSolved ? TILE_COLORS[b + 1].bg : '#222230',
-                            }}
-                          />
-                        ))}
-                      </span>
-                      <span>
-                        {entry.totalMoves}m
-                        {entry.boardsSolved === 3 && entry.totalMoves <= totalPar ? ' ★' : ''}
-                      </span>
-                    </span>
-                  </div>
-                ))
-              )}
-              {playerRank !== null && (
-                <div className="lb-row me">
-                  <span>You · #{playerRank}</span>
-                  <span className="num">{totalDailyMoves}m</span>
-                </div>
-              )}
-            </div>
-
-            <div className="action-tiles-row">
-              {solvedBoardsCount > 0 && (
-                <div className="action-tile-col">
-                  <button
-                    type="button"
-                    className="action-tile share-tile"
-                    onClick={() => void handleShare()}
-                    disabled={sharedToday}
-                    aria-label={sharedToday ? 'Shared' : 'Share'}
-                    data-tip={sharedToday ? 'Shared today' : 'Post to comments'}
-                  >
-                    <ShareIcon />
-                  </button>
-                  <span className="action-tile-label">
-                    {sharedToday ? 'Shared' : 'Share'}
-                  </span>
-                </div>
-              )}
-
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile practice-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    switchPracticeDiff(practiceDiff);
-                  }}
-                  aria-label="Practice"
-                  data-tip="Endless random boards"
-                >
-                  <PlayIcon />
-                </button>
-                <span className="action-tile-label">Practice</span>
-              </div>
-            </div>
-
-            {shareStatus && <div className="share-note">{shareStatus}</div>}
-          </div>
-
-          <div className="sheet-footer">
-            <button
-              type="button"
-              className="text-trigger"
-              onClick={() => {
-                sound.playTap();
-                setShowClearConfirm(true);
-              }}
-            >
-              Clear data
-            </button>
-            <span className="num">{totalCompletions} solved</span>
-          </div>
-        </section>
-      )}
+      {leaderboardAndClearModals}
 
       {showResetConfirm && (
         <div
@@ -1979,44 +2098,6 @@ export default function App() {
                   setShowResetConfirm(false);
                 }}
                 aria-label="No, keep board"
-              >
-                <CloseIcon />
-              </button>
-              <span className="action-tile-label">No</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showClearConfirm && (
-        <div
-          className="confirm-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Clear data confirmation"
-        >
-          <div className="confirm-title">Clear data?</div>
-          <div className="action-tiles-row">
-            <div className="action-tile-col">
-              <button
-                type="button"
-                className="action-tile confirm-yes-tile"
-                onClick={() => void handleDeleteData()}
-                aria-label="Yes, clear data"
-              >
-                <CheckIcon />
-              </button>
-              <span className="action-tile-label">Yes</span>
-            </div>
-            <div className="action-tile-col">
-              <button
-                type="button"
-                className="action-tile confirm-no-tile"
-                onClick={() => {
-                  sound.playTap();
-                  setShowClearConfirm(false);
-                }}
-                aria-label="No, keep data"
               >
                 <CloseIcon />
               </button>
