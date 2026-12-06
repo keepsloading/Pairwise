@@ -1,6 +1,6 @@
 // Pure Web Audio API tactile SFX synthesizer (zero external files, zero ambient BGM).
 
-const PENTATONIC_HZ = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
+const PENTATONIC_HZ = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
 const SWATCH_HZ = [392.0, 440.0, 523.25, 587.33, 659.25];
 
 class SoundEngine {
@@ -111,17 +111,17 @@ class SoundEngine {
     this.playTone(freq, null, 0.08, 0.32);
   }
 
-  /** Rising pentatonic bell chime when a new pair is unlocked. */
+  /** Soft, warm pentatonic chime when a new pair is unlocked. */
   public playPairUnlock(foundCount: number): void {
     const freq = PENTATONIC_HZ[Math.max(0, foundCount - 1) % PENTATONIC_HZ.length];
-    this.playTone(freq, null, 0.22, 0.32);
+    this.playTone(freq, null, 0.18, 0.24);
   }
 
-  /** Unresolved suspended chime when board is full and 1 pair short. */
+  /** Gentle unresolved chime when board is full and 1 pair short. */
   public playNearMissSting(): void {
-    const notes = [349.23, 466.16, 493.88];
+    const notes = [329.63, 392.0, 440.0];
     notes.forEach((freq, idx) => {
-      this.playTone(freq, null, 0.28, 0.14, idx * 0.03);
+      this.playTone(freq, null, 0.24, 0.11, idx * 0.03);
     });
   }
 
