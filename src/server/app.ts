@@ -210,7 +210,12 @@ export function formatShareReceipt(
   const seconds = Math.max(1, Math.round(totalMs / 1000));
   const mins = Math.floor(seconds / 60);
   const remSecs = seconds % 60;
-  const timeLabel = mins > 0 ? (remSecs > 0 ? `${mins}m ${remSecs}s` : `${mins}m`) : `${seconds}s`;
+  const timeLabel =
+    mins > 0
+      ? remSecs > 0
+        ? `${mins}m ${remSecs}s`
+        : `${mins} ${mins === 1 ? 'min' : 'mins'}`
+      : `${seconds}s`;
   const dateLabel = formatDateLabel(dateKey);
   const totals = [6, 10, 15];
   const emojis = ['⚪', '🔵', '🔴'];
