@@ -1516,6 +1516,7 @@ export default function App() {
                 setShowSheet(true);
               }}
               data-tip="Leaderboard (L)"
+              data-tip-pos="bottom"
             >
               <RankIcon />
             </button>
@@ -1525,6 +1526,7 @@ export default function App() {
               onClick={handleToggleMute}
               aria-label={muted ? 'Unmute sound' : 'Mute sound'}
               data-tip={muted ? 'Unmute (M)' : 'Mute (M)'}
+              data-tip-pos="bottom"
             >
               <AudioIcon muted={muted} />
             </button>
