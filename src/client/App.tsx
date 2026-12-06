@@ -360,14 +360,14 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string>('');
 
-  // Practice mode state
+  // Practice mode state (preserved per difficulty 0, 1, 2)
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [practiceDiff, setPracticeDiff] = useState<BoardIndex>(0);
-  const [practiceBoard, setPracticeBoard] = useState<DailyBoard | null>(null);
-  const [practiceGrid, setPracticeGrid] = useState<number[]>([]);
-  const [practiceMoves, setPracticeMoves] = useState<number>(0);
-  const [practiceMs, setPracticeMs] = useState<number>(0);
-  const [practiceSolved, setPracticeSolved] = useState<boolean>(false);
+  const [practiceBoards, setPracticeBoards] = useState<Partial<Record<BoardIndex, DailyBoard>>>({});
+  const [practiceGrids, setPracticeGrids] = useState<Record<number, number[]>>({});
+  const [practiceMovesByDiff, setPracticeMovesByDiff] = useState<Record<number, number>>({});
+  const [practiceMsByDiff, setPracticeMsByDiff] = useState<Record<number, number>>({});
+  const [practiceSolvedByDiff, setPracticeSolvedByDiff] = useState<Record<number, boolean>>({});
 
   const flashTimeoutRef = useRef<number | null>(null);
   const autoNextTimeoutRef = useRef<number | null>(null);
@@ -455,17 +455,23 @@ export default function App() {
     };
   }, [localDate]);
 
+  const practiceBoard = practiceBoards[practiceDiff] ?? null;
+
   const currentBoard: DailyBoard =
     practiceMode && practiceBoard ? practiceBoard : boards[activeBoardIdx];
 
   const currentGrid = practiceMode
-    ? practiceGrid
+    ? (practiceGrids[practiceDiff] ?? currentBoard.initialGrid)
     : (grids[activeBoardIdx] ?? currentBoard.initialGrid);
 
-  const currentMoves = practiceMode ? practiceMoves : (movesByBoard[activeBoardIdx] ?? 0);
-  const currentMs = practiceMode ? practiceMs : (msByBoard[activeBoardIdx] ?? 0);
+  const currentMoves = practiceMode
+    ? (practiceMovesByDiff[practiceDiff] ?? 0)
+    : (movesByBoard[activeBoardIdx] ?? 0);
+  const currentMs = practiceMode
+    ? (practiceMsByDiff[practiceDiff] ?? 0)
+    : (msByBoard[activeBoardIdx] ?? 0);
   const isCurrentSolved = practiceMode
-    ? practiceSolved
+    ? Boolean(practiceSolvedByDiff[practiceDiff])
     : Boolean(progress[activeBoardIdx]?.solved);
 
   // Persist daily progress & grids locally so new dev builds don't wipe player progress
@@ -511,7 +517,7 @@ export default function App() {
     if (viewMode !== 'game' || showSheet || isCurrentSolved) return;
     const id = window.setInterval(() => {
       if (practiceMode) {
-        setPracticeMs((prev) => prev + 1000);
+        setPracticeMsByDiff((prev) => ({ ...prev, [practiceDiff]: (prev[practiceDiff] ?? 0) + 1000 }));
       } else {
         setMsByBoard((prev) => ({
           ...prev,
@@ -652,15 +658,29 @@ export default function App() {
     const seed = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const nextBoard = generatePracticeBoard(seed, diff);
     setPracticeDiff(diff);
-    setPracticeBoard(nextBoard);
-    setPracticeGrid(nextBoard.initialGrid.slice());
-    setPracticeMoves(0);
-    setPracticeMs(0);
-    setPracticeSolved(false);
+    setPracticeBoards((prev) => ({ ...prev, [diff]: nextBoard }));
+    setPracticeGrids((prev) => ({ ...prev, [diff]: nextBoard.initialGrid.slice() }));
+    setPracticeMovesByDiff((prev) => ({ ...prev, [diff]: 0 }));
+    setPracticeMsByDiff((prev) => ({ ...prev, [diff]: 0 }));
+    setPracticeSolvedByDiff((prev) => ({ ...prev, [diff]: false }));
     setPracticeMode(true);
     setShowSheet(false);
     setHoveredPair(null);
   }, []);
+
+  const switchPracticeDiff = useCallback(
+    (diff: BoardIndex) => {
+      if (practiceBoards[diff] && !practiceSolvedByDiff[diff]) {
+        setPracticeDiff(diff);
+        setPracticeMode(true);
+        setShowSheet(false);
+        setHoveredPair(null);
+        return;
+      }
+      startPracticeBoard(diff);
+    },
+    [practiceBoards, practiceSolvedByDiff, startPracticeBoard]
+  );
 
   const handleTileTap = async (idx: number) => {
     if (isCurrentSolved) return;
@@ -682,8 +702,8 @@ export default function App() {
     const nextNearMiss = nextFull && !nextEval.solved && nextEval.missingPairs.length === 1;
 
     if (practiceMode) {
-      setPracticeGrid(nextGrid);
-      setPracticeMoves(nextMoves);
+      setPracticeGrids((prev) => ({ ...prev, [practiceDiff]: nextGrid }));
+      setPracticeMovesByDiff((prev) => ({ ...prev, [practiceDiff]: nextMoves }));
     } else {
       setGrids((prev) => ({ ...prev, [activeBoardIdx]: nextGrid }));
       setMovesByBoard((prev) => ({ ...prev, [activeBoardIdx]: nextMoves }));
@@ -727,7 +747,7 @@ export default function App() {
       sound.setTension(false);
       sound.playSolveChord();
       if (practiceMode) {
-        setPracticeSolved(true);
+        setPracticeSolvedByDiff((prev) => ({ ...prev, [practiceDiff]: true }));
         if (autoNextTimeoutRef.current !== null) window.clearTimeout(autoNextTimeoutRef.current);
         autoNextTimeoutRef.current = window.setTimeout(() => {
           startPracticeBoard(practiceDiff);
@@ -791,14 +811,17 @@ export default function App() {
     sound.playTap();
     setShowResetConfirm(false);
     if (practiceMode && practiceBoard) {
-      setPracticeGrid(practiceBoard.initialGrid.slice());
+      setPracticeGrids((prev) => ({
+        ...prev,
+        [practiceDiff]: practiceBoard.initialGrid.slice(),
+      }));
     } else {
       setGrids((prev) => ({
         ...prev,
         [activeBoardIdx]: currentBoard.initialGrid.slice(),
       }));
     }
-  }, [activeBoardIdx, currentBoard.initialGrid, isCurrentSolved, practiceBoard, practiceMode]);
+  }, [activeBoardIdx, currentBoard.initialGrid, isCurrentSolved, practiceBoard, practiceDiff, practiceMode]);
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -1012,7 +1035,7 @@ export default function App() {
               const nextTab = ((kbTabIdx + delta + 3) % 3) as BoardIndex;
               setKbTabIdx(nextTab);
               if (practiceMode) {
-                startPracticeBoard(nextTab);
+                switchPracticeDiff(nextTab);
               } else {
                 setActiveBoardIdx(nextTab);
               }
@@ -1113,8 +1136,11 @@ export default function App() {
           const nextGrid = currentGrid.slice();
           nextGrid[kbIdx] = EMPTY_CELL;
           if (practiceMode) {
-            setPracticeGrid(nextGrid);
-            setPracticeMoves((m) => m + 1);
+            setPracticeGrids((prev) => ({ ...prev, [practiceDiff]: nextGrid }));
+            setPracticeMovesByDiff((prev) => ({
+              ...prev,
+              [practiceDiff]: (prev[practiceDiff] ?? 0) + 1,
+            }));
           } else {
             setGrids((prev) => ({ ...prev, [activeBoardIdx]: nextGrid }));
             setMovesByBoard((prev) => ({ ...prev, [activeBoardIdx]: (prev[activeBoardIdx] ?? 0) + 1 }));
@@ -1486,7 +1512,7 @@ export default function App() {
                   }}
                   onClick={() => {
                     sound.playTap();
-                    startPracticeBoard(diff);
+                    switchPracticeDiff(diff);
                   }}
                   data-tip={`${diff + 3} colors`}
                   data-tip-pos="bottom"
@@ -1894,7 +1920,7 @@ export default function App() {
                   className="action-tile practice-tile"
                   onClick={() => {
                     sound.playTap();
-                    startPracticeBoard(0);
+                    switchPracticeDiff(practiceDiff);
                   }}
                   aria-label="Practice"
                   data-tip="Endless random boards"
