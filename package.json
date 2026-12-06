@@ -33,5 +33,5 @@
     "vite": "^7.3.5",
     "vitest": "^3.0.0"
   },
-  "license": "BSD-3-Clause"
+  "license": "Apache-2.0"
 }
