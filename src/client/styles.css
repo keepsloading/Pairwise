@@ -1040,7 +1040,12 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.08s ease, opacity 0.14s ease;
+  transition: transform 0.08s ease, opacity 0.14s ease, box-shadow 0.12s ease;
+}
+
+.action-tile:focus-visible {
+  box-shadow: 0 0 0 2px #000000, 0 0 0 4px #ffffff;
+  transform: translateY(-1px);
 }
 
 .action-tile:active:not(:disabled) {

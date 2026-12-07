@@ -479,6 +479,7 @@ export default function App() {
   const flashTimeoutRef = useRef<number | null>(null);
   const autoNextTimeoutRef = useRef<number | null>(null);
   const boardGridRef = useRef<HTMLDivElement | null>(null);
+  const sheetActionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1027,6 +1028,54 @@ export default function App() {
 
   // Keyboard support: Arrow / WASD to navigate, Enter / Space to insert, 1-5 for color, R reset, M mute
   useEffect(() => {
+    const handleSheetArrowNav = (e: KeyboardEvent): boolean => {
+      const k = e.key.toLowerCase();
+      const isLeft = e.key === 'ArrowLeft' || k === 'a';
+      const isRight = e.key === 'ArrowRight' || k === 'd';
+      const isUp = e.key === 'ArrowUp' || k === 'w';
+      const isDown = e.key === 'ArrowDown' || k === 's';
+      if (!isLeft && !isRight && !isUp && !isDown) return false;
+      const container = sheetActionsRef.current;
+      if (!container) return false;
+      const rows = Array.from(container.querySelectorAll<HTMLElement>('.action-tiles-row'))
+        .map((row) =>
+          Array.from(row.querySelectorAll<HTMLButtonElement>('.action-tile:not(:disabled)'))
+        )
+        .filter((btns) => btns.length > 0);
+      if (rows.length === 0) return false;
+
+      let rowIdx = -1;
+      let colIdx = -1;
+      const active = document.activeElement;
+      for (let r = 0; r < rows.length; r++) {
+        const c = rows[r].indexOf(active as HTMLButtonElement);
+        if (c !== -1) {
+          rowIdx = r;
+          colIdx = c;
+          break;
+        }
+      }
+
+      e.preventDefault();
+      sound.playTap();
+      if (rowIdx === -1) {
+        rows[0][0].focus({ preventScroll: true });
+        return true;
+      }
+
+      if (isLeft) {
+        colIdx = (colIdx - 1 + rows[rowIdx].length) % rows[rowIdx].length;
+      } else if (isRight) {
+        colIdx = (colIdx + 1) % rows[rowIdx].length;
+      } else {
+        rowIdx = (rowIdx + (isUp ? -1 : 1) + rows.length) % rows.length;
+        colIdx = Math.min(colIdx, rows[rowIdx].length - 1);
+      }
+
+      rows[rowIdx][colIdx].focus({ preventScroll: true });
+      return true;
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
@@ -1064,6 +1113,9 @@ export default function App() {
           e.preventDefault();
           sound.playTap();
           setShowSheet(false);
+          return;
+        }
+        if (showSheet && handleSheetArrowNav(e)) {
           return;
         }
         if (key === 'l' || key === 'p') {
@@ -1170,6 +1222,9 @@ export default function App() {
           e.preventDefault();
           sound.playTap();
           setShowSheet((prev) => !prev);
+          return;
+        }
+        if (showSheet && handleSheetArrowNav(e)) {
           return;
         }
       }
@@ -1458,7 +1513,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="action-tiles-stack">
+            <div className="action-tiles-stack" ref={sheetActionsRef}>
               <div className="action-tiles-row">
                 {viewMode === 'game' && (
                   <div className="action-tile-col">
