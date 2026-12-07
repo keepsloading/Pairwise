@@ -1010,10 +1010,19 @@ button:disabled {
   display: inline-block;
 }
 
+.action-tiles-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
 .action-tiles-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  max-width: 260px;
   gap: 20px;
 }
 
@@ -1060,6 +1069,11 @@ button:disabled {
 .action-tile.ranks-tile {
   background-color: #ffffff;
   color: #000000;
+}
+
+.action-tile.home-tile {
+  background-color: #262634;
+  color: #ffffff;
 }
 
 .help-rules-list {

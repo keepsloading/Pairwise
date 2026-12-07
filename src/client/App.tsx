@@ -321,6 +321,45 @@ function HelpIcon() {
   );
 }
 
+function HomeIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.5 7.25L8 2.5L13.5 7.25" />
+      <path d="M4.25 6.5V13.25H11.75V6.5" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.75 4.25H13.25" />
+      <path d="M6 4.25V2.75H10V4.25" />
+      <path d="M4.25 4.25L4.85 13.25H11.15L11.75 4.25" />
+    </svg>
+  );
+}
+
 function formatDateLabel(dateKey: string): string {
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
@@ -978,6 +1017,9 @@ export default function App() {
     0
   );
   const totalPar = useMemo(() => boards.reduce((sum, b) => sum + b.par, 0), [boards]);
+  const canResume = ([0, 1, 2] as const).some(
+    (i) => (movesByBoard[i] ?? 0) > 0 || (msByBoard[i] ?? 0) > 0
+  );
 
   const showHint = !practiceMode && activeBoardIdx === 0 && !hintDismissed && !progress[0]?.solved;
   const dateLabel = useMemo(() => formatDateLabel(dateKey), [dateKey]);
@@ -1118,6 +1160,9 @@ export default function App() {
           e.preventDefault();
           sound.playTap();
           setShowSheet(false);
+          return;
+        }
+        if (showSheet && handleSheetArrowNav(e)) {
           return;
         }
 
@@ -1413,71 +1458,96 @@ export default function App() {
               </div>
             )}
 
-            <div className="action-tiles-row">
-              {solvedBoardsCount > 0 && (
+            <div className="action-tiles-stack">
+              <div className="action-tiles-row">
+                {viewMode === 'game' && (
+                  <div className="action-tile-col">
+                    <button
+                      type="button"
+                      className="action-tile home-tile"
+                      onClick={() => {
+                        sound.playTap();
+                        setShowSheet(false);
+                        setPracticeMode(false);
+                        setPlayTriggered(false);
+                        setViewMode('play');
+                      }}
+                      aria-label="Home"
+                      data-tip="Title screen"
+                    >
+                      <HomeIcon />
+                    </button>
+                    <span className="action-tile-label">Home</span>
+                  </div>
+                )}
+
                 <div className="action-tile-col">
                   <button
                     type="button"
-                    className="action-tile share-tile"
-                    onClick={() => void handleShare()}
-                    disabled={sharedToday}
-                    aria-label={sharedToday ? 'Shared' : 'Share'}
-                    data-tip={sharedToday ? 'Shared today' : 'Post to comments'}
+                    className="action-tile practice-tile"
+                    onClick={() => {
+                      sound.playTap();
+                      switchPracticeDiff(practiceDiff);
+                    }}
+                    aria-label="Practice"
+                    data-tip="Endless random boards"
                   >
-                    <ShareIcon />
+                    <PlayIcon />
                   </button>
-                  <span className="action-tile-label">
-                    {sharedToday ? 'Shared' : 'Share'}
-                  </span>
+                  <span className="action-tile-label">Practice</span>
                 </div>
-              )}
 
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile practice-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    switchPracticeDiff(practiceDiff);
-                  }}
-                  aria-label="Practice"
-                  data-tip="Endless random boards"
-                >
-                  <PlayIcon />
-                </button>
-                <span className="action-tile-label">Practice</span>
+                {solvedBoardsCount > 0 && (
+                  <div className="action-tile-col">
+                    <button
+                      type="button"
+                      className="action-tile share-tile"
+                      onClick={() => void handleShare()}
+                      disabled={sharedToday}
+                      aria-label={sharedToday ? 'Shared' : 'Share'}
+                      data-tip={sharedToday ? 'Shared today' : 'Post to comments'}
+                    >
+                      <ShareIcon />
+                    </button>
+                    <span className="action-tile-label">
+                      {sharedToday ? 'Shared' : 'Share'}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile help-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    setShowHelp(true);
-                  }}
-                  aria-label="Help"
-                  data-tip="How to play"
-                >
-                  <HelpIcon />
-                </button>
-                <span className="action-tile-label">Help</span>
-              </div>
+              <div className="action-tiles-row">
+                <div className="action-tile-col">
+                  <button
+                    type="button"
+                    className="action-tile ranks-tile"
+                    onClick={() => {
+                      sound.playTap();
+                      setShowRanks(true);
+                    }}
+                    aria-label="Ranks"
+                    data-tip="Leaderboard"
+                  >
+                    <RankIcon />
+                  </button>
+                  <span className="action-tile-label">Ranks</span>
+                </div>
 
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile ranks-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    setShowRanks(true);
-                  }}
-                  aria-label="Ranks"
-                  data-tip="Leaderboard"
-                >
-                  <RankIcon />
-                </button>
-                <span className="action-tile-label">Ranks</span>
+                <div className="action-tile-col">
+                  <button
+                    type="button"
+                    className="action-tile help-tile"
+                    onClick={() => {
+                      sound.playTap();
+                      setShowHelp(true);
+                    }}
+                    aria-label="Help"
+                    data-tip="How to play"
+                  >
+                    <HelpIcon />
+                  </button>
+                  <span className="action-tile-label">Help</span>
+                </div>
               </div>
             </div>
 
@@ -1487,13 +1557,15 @@ export default function App() {
           <div className="sheet-footer">
             <button
               type="button"
-              className="text-trigger"
+              className="icon-trigger"
               onClick={() => {
                 sound.playTap();
                 setShowClearConfirm(true);
               }}
+              aria-label="Clear data"
+              data-tip="Clear data"
             >
-              Clear data
+              <TrashIcon />
             </button>
             <span className="num">{totalCompletions} solved</span>
           </div>
@@ -1703,8 +1775,12 @@ export default function App() {
               </div>
             </div>
             <span className={`play-caption ${promptReady ? 'visible' : ''}`}>
-              <span className="play-caption-desktop">Enter / Space to play</span>
-              <span className="play-caption-mobile">Tap to play</span>
+              <span className="play-caption-desktop">
+                {canResume ? 'Hit Enter to resume' : 'Hit Enter to play'}
+              </span>
+              <span className="play-caption-mobile">
+                {canResume ? 'Tap to resume' : 'Tap to play'}
+              </span>
             </span>
           </div>
 
