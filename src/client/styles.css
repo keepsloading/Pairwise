@@ -968,9 +968,25 @@ button:disabled {
 .lb-list {
   width: 100%;
   max-width: 340px;
+  max-height: min(320px, 52vh);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
   display: flex;
   flex-direction: column;
   gap: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #323244 transparent;
+}
+
+.lb-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.lb-list::-webkit-scrollbar-thumb {
+  background-color: #323244;
+  border-radius: 999px;
 }
 
 .lb-empty {
@@ -983,18 +999,40 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   font-size: 15px;
   color: #e4e4f0;
+  flex-shrink: 0;
 }
 
 .lb-row.me {
   color: #ffffff;
+  position: sticky;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.96);
+  padding-top: 6px;
+  border-top: 1px solid #1e1e2a;
 }
 
 .lb-left {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.lb-left:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.lb-left:first-child > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-left:last-child {
+  flex-shrink: 0;
 }
 
 .lb-dots {
