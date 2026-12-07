@@ -149,6 +149,24 @@ function RankIcon() {
   );
 }
 
+function PauseIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M5.5 3.5V12.5" />
+      <path d="M10.5 3.5V12.5" />
+    </svg>
+  );
+}
+
 function ResetIcon() {
   return (
     <svg
@@ -522,9 +540,9 @@ export default function App() {
     }
   }, [appReady, playTileStep]);
 
-  // Silent background timer for submission & leaderboard
+  // Silent background timer for submission & leaderboard (pauses when sheet/confirm is open)
   useEffect(() => {
-    if (viewMode !== 'game' || showSheet || isCurrentSolved) return;
+    if (viewMode !== 'game' || showSheet || showResetConfirm || showClearConfirm || isCurrentSolved) return;
     const id = window.setInterval(() => {
       if (practiceMode) {
         setPracticeMsByDiff((prev) => ({ ...prev, [practiceDiff]: (prev[practiceDiff] ?? 0) + 1000 }));
@@ -536,7 +554,7 @@ export default function App() {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeBoardIdx, isCurrentSolved, practiceMode, showSheet, viewMode]);
+  }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showResetConfirm, showSheet, viewMode]);
 
   useEffect(() => {
     if (selectedColor >= currentBoard.colors) {
@@ -950,7 +968,7 @@ export default function App() {
           setShowSheet(false);
           return;
         }
-        if (key === 'l') {
+        if (key === 'l' || key === 'p') {
           e.preventDefault();
           sound.playTap();
           setShowSheet((prev) => !prev);
@@ -1029,7 +1047,7 @@ export default function App() {
           return;
         }
 
-        if (key === 'l') {
+        if (key === 'l' || key === 'p') {
           e.preventDefault();
           sound.playTap();
           setShowSheet((prev) => !prev);
@@ -1812,15 +1830,15 @@ export default function App() {
           <button
             type="button"
             className="icon-trigger"
-            aria-label="Leaderboard"
+            aria-label="Pause"
             onClick={() => {
               sound.playTap();
               setShowSheet(true);
             }}
-            data-tip="Leaderboard (L)"
+            data-tip="Pause (P)"
             data-tip-pos="bottom"
           >
-            <RankIcon />
+            <PauseIcon />
           </button>
           <button
             type="button"
