@@ -1057,6 +1057,11 @@ button:disabled {
   color: #000000;
 }
 
+.action-tile.ranks-tile {
+  background-color: #ffffff;
+  color: #000000;
+}
+
 .help-rules-list {
   display: flex;
   flex-direction: column;

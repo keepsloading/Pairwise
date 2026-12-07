@@ -148,6 +148,26 @@ function MenuIcon() {
   );
 }
 
+function RankIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 13V9" />
+      <path d="M8 13V3" />
+      <path d="M13 13V6" />
+    </svg>
+  );
+}
+
 function PauseIcon() {
   return (
     <svg
@@ -405,6 +425,7 @@ export default function App() {
   const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
+  const [showRanks, setShowRanks] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string>('');
 
   // Practice mode state (preserved per difficulty 0, 1, 2)
@@ -561,7 +582,7 @@ export default function App() {
 
   // Silent background timer for submission & leaderboard (pauses when sheet/confirm is open)
   useEffect(() => {
-    if (viewMode !== 'game' || showSheet || showResetConfirm || showClearConfirm || showHelp || isCurrentSolved) return;
+    if (viewMode !== 'game' || showSheet || showResetConfirm || showClearConfirm || showHelp || showRanks || isCurrentSolved) return;
     const id = window.setInterval(() => {
       if (practiceMode) {
         setPracticeMsByDiff((prev) => ({ ...prev, [practiceDiff]: (prev[practiceDiff] ?? 0) + 1000 }));
@@ -573,7 +594,7 @@ export default function App() {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showHelp, showResetConfirm, showSheet, viewMode]);
+  }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showHelp, showRanks, showResetConfirm, showSheet, viewMode]);
 
   useEffect(() => {
     if (selectedColor >= currentBoard.colors) {
@@ -989,6 +1010,14 @@ export default function App() {
           }
           return;
         }
+        if (showRanks) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            sound.playTap();
+            setShowRanks(false);
+          }
+          return;
+        }
         if (e.key === 'Escape' && showSheet) {
           e.preventDefault();
           sound.playTap();
@@ -1072,6 +1101,15 @@ export default function App() {
             e.preventDefault();
             sound.playTap();
             setShowHelp(false);
+          }
+          return;
+        }
+
+        if (showRanks) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            sound.playTap();
+            setShowRanks(false);
           }
           return;
         }
@@ -1375,47 +1413,6 @@ export default function App() {
               </div>
             )}
 
-            <div className="lb-list">
-              {leaderboard.length === 0 ? (
-                <div className="lb-empty">No scores yet</div>
-              ) : (
-                leaderboard.map((entry) => (
-                  <div key={entry.userId} className="lb-row">
-                    <span className="lb-left">
-                      <span className="num">#{entry.rank}</span>
-                      <span>u/{entry.username}</span>
-                    </span>
-                    <span className="lb-left num">
-                      <span className="lb-dots" aria-hidden="true">
-                        {[0, 1, 2].map((b) => (
-                          <span
-                            key={b}
-                            className="lb-mini-tile"
-                            style={{
-                              backgroundColor:
-                                b < entry.boardsSolved ? TILE_COLORS[b + 1].bg : '#222230',
-                            }}
-                          />
-                        ))}
-                      </span>
-                      <span>
-                        {entry.totalMoves} moves · {formatDurationLabel(entry.totalMs)}
-                        {entry.boardsSolved === 3 && entry.totalMoves <= totalPar ? ' ★' : ''}
-                      </span>
-                    </span>
-                  </div>
-                ))
-              )}
-              {playerRank !== null && (
-                <div className="lb-row me">
-                  <span>You · #{playerRank}</span>
-                  <span className="num">
-                    {totalDailyMoves} moves · {formatDurationLabel(totalDailyMs)}
-                  </span>
-                </div>
-              )}
-            </div>
-
             <div className="action-tiles-row">
               {solvedBoardsCount > 0 && (
                 <div className="action-tile-col">
@@ -1466,6 +1463,22 @@ export default function App() {
                 </button>
                 <span className="action-tile-label">Help</span>
               </div>
+
+              <div className="action-tile-col">
+                <button
+                  type="button"
+                  className="action-tile ranks-tile"
+                  onClick={() => {
+                    sound.playTap();
+                    setShowRanks(true);
+                  }}
+                  aria-label="Ranks"
+                  data-tip="Leaderboard"
+                >
+                  <RankIcon />
+                </button>
+                <span className="action-tile-label">Ranks</span>
+              </div>
             </div>
 
             {shareStatus && <div className="share-note">{shareStatus}</div>}
@@ -1485,6 +1498,74 @@ export default function App() {
             <span className="num">{totalCompletions} solved</span>
           </div>
         </section>
+      )}
+
+      {showRanks && (
+        <div
+          className="confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ranks"
+          onClick={() => setShowRanks(false)}
+        >
+          <div className="confirm-title">Ranks</div>
+          <div className="lb-list" onClick={(e) => e.stopPropagation()}>
+            {leaderboard.length === 0 ? (
+              <div className="lb-empty">No scores yet</div>
+            ) : (
+              leaderboard.map((entry) => (
+                <div key={entry.userId} className="lb-row">
+                  <span className="lb-left">
+                    <span className="num">#{entry.rank}</span>
+                    <span>u/{entry.username}</span>
+                  </span>
+                  <span className="lb-left num">
+                    <span className="lb-dots" aria-hidden="true">
+                      {[0, 1, 2].map((b) => (
+                        <span
+                          key={b}
+                          className="lb-mini-tile"
+                          style={{
+                            backgroundColor:
+                              b < entry.boardsSolved ? TILE_COLORS[b + 1].bg : '#222230',
+                          }}
+                        />
+                      ))}
+                    </span>
+                    <span>
+                      {entry.totalMoves} moves · {formatDurationLabel(entry.totalMs)}
+                      {entry.boardsSolved === 3 && entry.totalMoves <= totalPar ? ' ★' : ''}
+                    </span>
+                  </span>
+                </div>
+              ))
+            )}
+            {playerRank !== null && (
+              <div className="lb-row me">
+                <span>You · #{playerRank}</span>
+                <span className="num">
+                  {totalDailyMoves} moves · {formatDurationLabel(totalDailyMs)}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="action-tiles-row" onClick={(e) => e.stopPropagation()}>
+            <div className="action-tile-col">
+              <button
+                type="button"
+                className="action-tile confirm-no-tile"
+                onClick={() => {
+                  sound.playTap();
+                  setShowRanks(false);
+                }}
+                aria-label="Back"
+              >
+                <CloseIcon />
+              </button>
+              <span className="action-tile-label">Back</span>
+            </div>
+          </div>
+        </div>
       )}
 
       {showHelp && (
