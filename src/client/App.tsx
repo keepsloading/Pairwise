@@ -129,7 +129,7 @@ function VoidMark() {
   );
 }
 
-function RankIcon() {
+function MenuIcon() {
   return (
     <svg
       width="17"
@@ -137,14 +137,13 @@ function RankIcon() {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.8"
       strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M3 13V9" />
-      <path d="M8 13V3" />
-      <path d="M13 13V6" />
+      <path d="M2.5 4.25H13.5" />
+      <path d="M2.5 8H13.5" />
+      <path d="M2.5 11.75H13.5" />
     </svg>
   );
 }
@@ -1632,15 +1631,15 @@ export default function App() {
             <button
               type="button"
               className="icon-trigger"
-              aria-label="Leaderboard"
+              aria-label="Menu"
               onClick={() => {
                 sound.playTap();
                 setShowSheet(true);
               }}
-              data-tip="Leaderboard (L)"
+              data-tip="Menu (P)"
               data-tip-pos="bottom"
             >
-              <RankIcon />
+              <MenuIcon />
             </button>
             <button
               type="button"
