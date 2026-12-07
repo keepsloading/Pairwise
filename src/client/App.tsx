@@ -340,26 +340,6 @@ function HomeIcon() {
   );
 }
 
-function TrashIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.75 4.25H13.25" />
-      <path d="M6 4.25V2.75H10V4.25" />
-      <path d="M4.25 4.25L4.85 13.25H11.15L11.75 4.25" />
-    </svg>
-  );
-}
-
 function formatDateLabel(dateKey: string): string {
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
@@ -1515,7 +1495,7 @@ export default function App() {
 
             <div className="action-tiles-stack" ref={sheetActionsRef}>
               <div className="action-tiles-row">
-                {viewMode === 'game' && (
+                {viewMode === 'game' ? (
                   <div className="action-tile-col">
                     <button
                       type="button"
@@ -1534,6 +1514,26 @@ export default function App() {
                     </button>
                     <span className="action-tile-label">Home</span>
                   </div>
+                ) : (
+                  solvedBoardsCount < 3 && (
+                    <div className="action-tile-col">
+                      <button
+                        type="button"
+                        className="action-tile home-tile"
+                        onClick={() => {
+                          sound.playTap();
+                          setShowSheet(false);
+                          setPracticeMode(false);
+                          setViewMode('game');
+                        }}
+                        aria-label="Resume"
+                        data-tip="Back to puzzle"
+                      >
+                        <PlayIcon />
+                      </button>
+                      <span className="action-tile-label">Resume</span>
+                    </div>
+                  )
                 )}
 
                 <div className="action-tile-col">
@@ -1612,15 +1612,13 @@ export default function App() {
           <div className="sheet-footer">
             <button
               type="button"
-              className="icon-trigger"
+              className="text-trigger"
               onClick={() => {
                 sound.playTap();
                 setShowClearConfirm(true);
               }}
-              aria-label="Clear data"
-              data-tip="Clear data"
             >
-              <TrashIcon />
+              Clear data
             </button>
             <span className="num">{totalCompletions} solved</span>
           </div>
