@@ -1061,10 +1061,11 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   max-width: 320px;
+  padding: 4px 12px;
   font-size: 16px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: #e4e4ee;
   text-align: center;
 }
@@ -1099,14 +1100,14 @@ button:disabled {
 .confirm-overlay {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.88);
+  background-color: rgba(0, 0, 0, 0.96);
   z-index: 30;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  padding: 18px;
+  gap: 24px;
+  padding: 24px 20px;
   animation: stage-enter 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 

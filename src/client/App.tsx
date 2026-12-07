@@ -1496,46 +1496,44 @@ export default function App() {
           aria-label="How to play"
           onClick={() => setShowHelp(false)}
         >
-          <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="confirm-title">How to play</div>
-            <div className="help-rules-list">
-              <div className="play-caption-desktop">Click a square to paint. Right-click to clear.</div>
-              <div className="play-caption-mobile">Tap a square to paint. Tap again to clear.</div>
-              <div>Every color must touch every other color up, down, left, or right.</div>
-              <div>White dot = locked. Cross = wall.</div>
+          <div className="confirm-title">How to play</div>
+          <div className="help-rules-list" onClick={(e) => e.stopPropagation()}>
+            <div className="play-caption-desktop">Click a square to paint. Right-click to clear.</div>
+            <div className="play-caption-mobile">Tap a square to paint. Tap again to clear.</div>
+            <div>Every color must touch every other color up, down, left, or right.</div>
+            <div>White dot = locked. Cross = wall.</div>
+          </div>
+          <div className="action-tiles-row" onClick={(e) => e.stopPropagation()}>
+            <div className="action-tile-col">
+              <button
+                type="button"
+                className="action-tile share-tile"
+                onClick={() => {
+                  sound.playTap();
+                  setShowHelp(false);
+                  setShowSheet(false);
+                  setTutGrid([0, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL]);
+                  setViewMode('tutorial');
+                }}
+                aria-label="Replay tutorial"
+              >
+                <PlayIcon />
+              </button>
+              <span className="action-tile-label">Tutorial</span>
             </div>
-            <div className="confirm-actions-row">
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile share-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    setShowHelp(false);
-                    setShowSheet(false);
-                    setTutGrid([0, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL]);
-                    setViewMode('tutorial');
-                  }}
-                  aria-label="Replay tutorial"
-                >
-                  <PlayIcon />
-                </button>
-                <span className="action-tile-label">Tutorial</span>
-              </div>
-              <div className="action-tile-col">
-                <button
-                  type="button"
-                  className="action-tile confirm-no-tile"
-                  onClick={() => {
-                    sound.playTap();
-                    setShowHelp(false);
-                  }}
-                  aria-label="Back"
-                >
-                  <CloseIcon />
-                </button>
-                <span className="action-tile-label">Back</span>
-              </div>
+            <div className="action-tile-col">
+              <button
+                type="button"
+                className="action-tile confirm-no-tile"
+                onClick={() => {
+                  sound.playTap();
+                  setShowHelp(false);
+                }}
+                aria-label="Back"
+              >
+                <CloseIcon />
+              </button>
+              <span className="action-tile-label">Back</span>
             </div>
           </div>
         </div>
