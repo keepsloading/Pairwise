@@ -283,6 +283,25 @@ function PlayIcon() {
   );
 }
 
+function HelpIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5.75 5.75a2.25 2.25 0 1 1 3.55 1.84c-.75.52-1.3 1.03-1.3 1.91v.5" />
+      <circle cx="8" cy="12.75" r="0.85" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 function formatDateLabel(dateKey: string): string {
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
@@ -386,6 +405,7 @@ export default function App() {
   const [showSheet, setShowSheet] = useState<boolean>(false);
   const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
+  const [showHelp, setShowHelp] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string>('');
 
   // Practice mode state (preserved per difficulty 0, 1, 2)
@@ -542,7 +562,7 @@ export default function App() {
 
   // Silent background timer for submission & leaderboard (pauses when sheet/confirm is open)
   useEffect(() => {
-    if (viewMode !== 'game' || showSheet || showResetConfirm || showClearConfirm || isCurrentSolved) return;
+    if (viewMode !== 'game' || showSheet || showResetConfirm || showClearConfirm || showHelp || isCurrentSolved) return;
     const id = window.setInterval(() => {
       if (practiceMode) {
         setPracticeMsByDiff((prev) => ({ ...prev, [practiceDiff]: (prev[practiceDiff] ?? 0) + 1000 }));
@@ -554,7 +574,7 @@ export default function App() {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showResetConfirm, showSheet, viewMode]);
+  }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showHelp, showResetConfirm, showSheet, viewMode]);
 
   useEffect(() => {
     if (selectedColor >= currentBoard.colors) {
@@ -962,6 +982,14 @@ export default function App() {
           }
           return;
         }
+        if (showHelp) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            sound.playTap();
+            setShowHelp(false);
+          }
+          return;
+        }
         if (e.key === 'Escape' && showSheet) {
           e.preventDefault();
           sound.playTap();
@@ -1036,6 +1064,15 @@ export default function App() {
             e.preventDefault();
             e.stopPropagation();
             handleResetBoard();
+          }
+          return;
+        }
+
+        if (showHelp) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            sound.playTap();
+            setShowHelp(false);
           }
           return;
         }
@@ -1414,6 +1451,22 @@ export default function App() {
                 </button>
                 <span className="action-tile-label">Practice</span>
               </div>
+
+              <div className="action-tile-col">
+                <button
+                  type="button"
+                  className="action-tile help-tile"
+                  onClick={() => {
+                    sound.playTap();
+                    setShowHelp(true);
+                  }}
+                  aria-label="Help"
+                  data-tip="How to play"
+                >
+                  <HelpIcon />
+                </button>
+                <span className="action-tile-label">Help</span>
+              </div>
             </div>
 
             {shareStatus && <div className="share-note">{shareStatus}</div>}
@@ -1433,6 +1486,59 @@ export default function App() {
             <span className="num">{totalCompletions} solved</span>
           </div>
         </section>
+      )}
+
+      {showHelp && (
+        <div
+          className="confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="How to play"
+          onClick={() => setShowHelp(false)}
+        >
+          <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="confirm-title">How to play</div>
+            <div className="help-rules-list">
+              <div className="play-caption-desktop">Click a square to paint. Right-click to clear.</div>
+              <div className="play-caption-mobile">Tap a square to paint. Tap again to clear.</div>
+              <div>Every color must touch every other color up, down, left, or right.</div>
+              <div>White dot = locked. Cross = wall.</div>
+            </div>
+            <div className="confirm-actions-row">
+              <div className="action-tile-col">
+                <button
+                  type="button"
+                  className="action-tile share-tile"
+                  onClick={() => {
+                    sound.playTap();
+                    setShowHelp(false);
+                    setShowSheet(false);
+                    setTutGrid([0, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL]);
+                    setViewMode('tutorial');
+                  }}
+                  aria-label="Replay tutorial"
+                >
+                  <PlayIcon />
+                </button>
+                <span className="action-tile-label">Tutorial</span>
+              </div>
+              <div className="action-tile-col">
+                <button
+                  type="button"
+                  className="action-tile confirm-no-tile"
+                  onClick={() => {
+                    sound.playTap();
+                    setShowHelp(false);
+                  }}
+                  aria-label="Back"
+                >
+                  <CloseIcon />
+                </button>
+                <span className="action-tile-label">Back</span>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {showClearConfirm && (
