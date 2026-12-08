@@ -92,6 +92,10 @@ function statsKey(dateKey: string): string {
   return `pw:stats:${dateKey}`;
 }
 
+function stickyCommentKey(postId: string): string {
+  return `pw:sticky:${postId}`;
+}
+
 function parseUserProgress(hash: Record<string, string>): {
   progress: Record<number, UserBoardProgress>;
   sharedToday: boolean;
@@ -469,8 +473,9 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         return;
       }
 
+      const stickyId = await deps.redis.get(stickyCommentKey(postId));
       await deps.reddit.submitComment({
-        id: postId as `t3_${string}`,
+        id: (stickyId || postId) as `t3_${string}` | `t1_${string}`,
         text: commentText,
         runAs: 'USER',
       });
@@ -538,6 +543,24 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
     });
     await deps.redis.set(postLockKey, post.id);
     await deps.redis.expire(postLockKey, TTL_30_DAYS);
+
+    try {
+      const sticky = (await deps.reddit.submitComment({
+        id: post.id as `t3_${string}`,
+        text: "Drop your spoiler-free **Pairwise** scores below! (Reply here to keep the thread tidy, or hit Share in-game.)",
+        runAs: 'APP',
+      })) as { id?: string; distinguish?: (makeSticky?: boolean) => Promise<void> } | undefined;
+      if (sticky?.distinguish) {
+        await sticky.distinguish(true);
+      }
+      if (sticky?.id) {
+        await deps.redis.set(stickyCommentKey(post.id), sticky.id);
+        await deps.redis.expire(stickyCommentKey(post.id), TTL_30_DAYS);
+      }
+    } catch (err) {
+      console.error('Failed to post sticky comment:', err);
+    }
+
     return post;
   }
 
