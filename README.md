@@ -1,6 +1,6 @@
 # Pairwise
 
-[![Pairwise Demo Video](https://img.youtube.com/vi/Ix-UozFdvl4/maxresdefault.jpg)](https://www.youtube.com/watch?v=Ix-UozFdvl4)
+[![Pairwise Demo Video](https://img.youtube.com/vi/1m94j5dLsKU/maxresdefault.jpg)](https://www.youtube.com/watch?v=1m94j5dLsKU)
 
 A daily color puzzle where every pair has to touch. Built for Reddit Devvit Web (`@devvit/web`).
 
