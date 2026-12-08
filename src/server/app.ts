@@ -474,11 +474,16 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
       }
 
       const stickyId = await deps.redis.get(stickyCommentKey(postId));
-      await deps.reddit.submitComment({
+      const sharedComment = (await deps.reddit.submitComment({
         id: (stickyId || postId) as `t3_${string}` | `t1_${string}`,
         text: commentText,
         runAs: 'USER',
-      });
+      })) as { approve?: () => Promise<void> } | undefined;
+      try {
+        await sharedComment?.approve?.();
+      } catch (err) {
+        console.error('Failed to auto-approve shared comment:', err);
+      }
 
       await deps.redis.hSet(uKey, { shared: '1' });
       await deps.redis.expire(uKey, TTL_30_DAYS);
