@@ -508,7 +508,7 @@ export default function App() {
           setLeaderboard(data.leaderboard);
           setPlayerRank(data.playerRank);
           setAvgMoves(data.avgMoves ?? null);
-          setSharedToday(data.sharedToday || Boolean(cached?.sharedToday));
+          setSharedToday(data.sharedToday);
           if (mergedProgress[0]?.solved) {
             setHintDismissed(true);
           }
@@ -878,6 +878,10 @@ export default function App() {
           });
           if (res.ok) {
             const data = (await res.json()) as SubmitResponse;
+            if (!data.alreadySolved) {
+              setSharedToday(false);
+              setShareStatus('');
+            }
             setProgress(data.progress);
             setLeaderboard(data.leaderboard);
             setPlayerRank(data.playerRank);

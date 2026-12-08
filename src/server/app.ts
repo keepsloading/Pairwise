@@ -98,7 +98,7 @@ function stickyCommentKey(postId: string): string {
 
 function parseUserProgress(hash: Record<string, string>): {
   progress: Record<number, UserBoardProgress>;
-  sharedToday: boolean;
+  sharedBoards: number;
 } {
   const progress: Record<number, UserBoardProgress> = {};
   for (const idx of [0, 1, 2] as const) {
@@ -111,9 +111,13 @@ function parseUserProgress(hash: Record<string, string>): {
       }
     }
   }
+  const sharedBoards = Math.max(
+    0,
+    Number(hash.sharedBoards ?? (hash.shared === '1' ? 3 : 0)) || 0
+  );
   return {
     progress,
-    sharedToday: hash.shared === '1',
+    sharedBoards,
   };
 }
 
@@ -286,7 +290,8 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         const userHash = await deps.redis.hGetAll(userKey(dateKey, userId));
         const parsed = parseUserProgress(userHash);
         progress = parsed.progress;
-        sharedToday = parsed.sharedToday;
+        const solvedCount = summarizeProgress(progress).boardsSolved;
+        sharedToday = solvedCount > 0 && parsed.sharedBoards >= solvedCount;
       }
 
       const { leaderboard, playerRank } = await fetchLeaderboard(
@@ -446,7 +451,7 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         : getUtcDateKey(deps.getNow!());
       const uKey = userKey(dateKey, userId);
       const userHash = await deps.redis.hGetAll(uKey);
-      const { progress, sharedToday } = parseUserProgress(userHash);
+      const { progress, sharedBoards } = parseUserProgress(userHash);
       const summary = summarizeProgress(progress);
 
       if (summary.boardsSolved === 0) {
@@ -458,7 +463,7 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
       const totalPar = boards.reduce((sum, b) => sum + b.par, 0);
       const commentText = formatShareReceipt(dateKey, progress, totalPar);
 
-      if (sharedToday) {
+      if (sharedBoards >= summary.boardsSolved) {
         const payload: ShareResponse = {
           ok: true,
           alreadyShared: true,
@@ -485,7 +490,10 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         console.error('Failed to auto-approve shared comment:', err);
       }
 
-      await deps.redis.hSet(uKey, { shared: '1' });
+      await deps.redis.hSet(uKey, {
+        shared: '1',
+        sharedBoards: String(summary.boardsSolved),
+      });
       await deps.redis.expire(uKey, TTL_30_DAYS);
 
       const payload: ShareResponse = {
