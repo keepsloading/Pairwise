@@ -358,6 +358,27 @@ function InfinityIcon() {
   );
 }
 
+function LockIcon() {
+  return (
+    <svg
+      className="anchor-lock"
+      width="8"
+      height="8"
+      viewBox="0 0 12 12"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M3.5 5.25V3.75a2.5 2.5 0 0 1 5 0v1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <rect x="2.25" y="5.25" width="7.5" height="5.25" rx="1.25" fill="currentColor" />
+    </svg>
+  );
+}
+
 function formatDateLabel(dateKey: string): string {
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
@@ -1734,7 +1755,7 @@ export default function App() {
             <div className="play-caption-desktop">Click a square to paint. Right-click to clear.</div>
             <div className="play-caption-mobile">Tap a square to paint. Tap again to clear.</div>
             <div>Every color must touch every other color up, down, left, or right.</div>
-            <div>Corner dot = locked. Cross = wall.</div>
+            <div>Padlock = locked. Cross = wall.</div>
           </div>
           <div className="action-tiles-row" onClick={(e) => e.stopPropagation()}>
             <div className="action-tile-col">
@@ -1985,7 +2006,7 @@ export default function App() {
                     aria-label={meta ? meta.label : 'Empty tutorial tile'}
                   >
                     {meta && <ColorMark colorIndex={cell} size={12} />}
-                    {isAnchor && <span className="anchor-dot" aria-hidden="true" />}
+                    {isAnchor && <LockIcon />}
                     {hasRightSeam && (
                       <span
                         className={`seam-right ${rightFlash ? 'seam-flash' : ''}`}
@@ -2310,7 +2331,7 @@ export default function App() {
                 data-tip={isAnchor ? 'Locked' : undefined}
               >
                 {meta && <ColorMark colorIndex={cell} size={12} />}
-                {isAnchor && <span className="anchor-dot" aria-hidden="true" />}
+                {isAnchor && <LockIcon />}
                 {hasRightSeam && (
                   <span
                     className={`seam-right ${rightDup ? 'seam-dup' : ''} ${
