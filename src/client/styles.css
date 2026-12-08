@@ -902,6 +902,9 @@ button:disabled {
   flex-direction: column;
   justify-content: space-between;
   padding: 14px 18px;
+}
+
+.sheet-overlay > * {
   animation: stage-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
