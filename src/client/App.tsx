@@ -499,6 +499,7 @@ export default function App() {
   const autoNextTimeoutRef = useRef<number | null>(null);
   const boardGridRef = useRef<HTMLDivElement | null>(null);
   const sheetActionsRef = useRef<HTMLDivElement | null>(null);
+  const hoverLockUntilRef = useRef<number>(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -656,7 +657,9 @@ export default function App() {
 
   useEffect(() => {
     if (!showSheet && viewMode === 'game') {
+      hoverLockUntilRef.current = Date.now() + 250;
       setSuppressHover(true);
+      setHoveredPair(null);
     }
   }, [showSheet, viewMode]);
 
@@ -2099,7 +2102,15 @@ export default function App() {
   return (
     <div
       className={`app-shell${suppressHover ? ' no-hover' : ''}`}
-      onPointerMove={suppressHover ? () => setSuppressHover(false) : undefined}
+      onPointerMove={
+        suppressHover
+          ? () => {
+              if (Date.now() >= hoverLockUntilRef.current) {
+                setSuppressHover(false);
+              }
+            }
+          : undefined
+      }
     >
       <header className="top-bar">
         <div className="brand-group">
@@ -2387,7 +2398,7 @@ export default function App() {
                       : undefined
                   }
                   onMouseEnter={() => {
-                    if (!isFound) setHoveredPair([a, b]);
+                    if (!isFound && !suppressHover) setHoveredPair([a, b]);
                   }}
                   onMouseLeave={() => setHoveredPair(null)}
                   onPointerDown={() => {
