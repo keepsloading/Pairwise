@@ -1092,6 +1092,7 @@ button:disabled {
 
 .action-tile:disabled {
   opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .action-tile.share-tile {
