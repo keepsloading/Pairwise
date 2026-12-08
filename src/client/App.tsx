@@ -712,8 +712,12 @@ export default function App() {
         setViewMode('tutorial');
       } else {
         if (hasAnyProgress) markTutorialSeen();
-        setViewMode('game');
-        if (solvedAll) setShowSheet(true);
+        if (solvedAll) {
+          setPlayTriggered(false);
+          setShowSheet(true);
+        } else {
+          setViewMode('game');
+        }
       }
     }, 320);
   }, [movesByBoard, msByBoard, playTriggered, progress]);
