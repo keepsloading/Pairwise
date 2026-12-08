@@ -1582,7 +1582,7 @@ export default function App() {
                       onClick={() => void handleShare()}
                       disabled={sharedToday}
                       aria-label={sharedToday ? 'Shared' : 'Share'}
-                      data-tip={sharedToday ? 'Shared today' : 'Post to comments'}
+                      data-tip={sharedToday ? undefined : 'Post to comments'}
                     >
                       <ShareIcon />
                     </button>
