@@ -76,6 +76,20 @@ button:disabled {
   outline: none;
 }
 
+.app-shell.no-hover .domino:hover:not(.found),
+.app-shell.no-hover .tile:hover:not(:disabled),
+.app-shell.no-hover .swatch:hover:not(:disabled) {
+  transform: none;
+}
+
+.app-shell.no-hover .domino:hover:not(.found) {
+  opacity: 0.42;
+}
+
+.app-shell.no-hover [data-tip]:hover::before {
+  opacity: 0;
+}
+
 /* Borderless clean icon / text triggers (zero button chrome) */
 .icon-trigger {
   display: inline-flex;
