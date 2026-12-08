@@ -340,6 +340,24 @@ function HomeIcon() {
   );
 }
 
+function InfinityIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5.5 10.5c-1.5 0-2.75-1.1-2.75-2.5S4 5.5 5.5 5.5c1.7 0 3.3 5 5 5 1.5 0 2.75-1.1 2.75-2.5S12 5.5 10.5 5.5c-1.7 0-3.3 5-5 5Z" />
+    </svg>
+  );
+}
+
 function formatDateLabel(dateKey: string): string {
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
@@ -1432,8 +1450,8 @@ export default function App() {
             <button
               type="button"
               className="icon-trigger"
-              aria-label="Close"
-              data-tip="Close (Esc)"
+              aria-label={viewMode === 'game' ? 'Resume' : 'Close'}
+              data-tip={viewMode === 'game' ? 'Resume (Esc)' : 'Close (Esc)'}
               data-tip-pos="bottom"
               data-tip-align="right"
               onClick={() => {
@@ -1441,7 +1459,7 @@ export default function App() {
                 setShowSheet(false);
               }}
             >
-              <CloseIcon />
+              {viewMode === 'game' ? <PlayIcon /> : <CloseIcon />}
             </button>
           </div>
 
@@ -1543,7 +1561,7 @@ export default function App() {
                     aria-label="Practice"
                     data-tip="Endless random boards"
                   >
-                    <PlayIcon />
+                    <InfinityIcon />
                   </button>
                   <span className="action-tile-label">Practice</span>
                 </div>
@@ -1708,7 +1726,7 @@ export default function App() {
             <div className="play-caption-desktop">Click a square to paint. Right-click to clear.</div>
             <div className="play-caption-mobile">Tap a square to paint. Tap again to clear.</div>
             <div>Every color must touch every other color up, down, left, or right.</div>
-            <div>White dot = locked. Cross = wall.</div>
+            <div>Corner dot = locked. Cross = wall.</div>
           </div>
           <div className="action-tiles-row" onClick={(e) => e.stopPropagation()}>
             <div className="action-tile-col">
