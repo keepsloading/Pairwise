@@ -1620,7 +1620,9 @@ export default function App() {
             >
               Clear data
             </button>
-            <span className="num">{totalCompletions} solved</span>
+            <span className="num">
+              {totalCompletions} {totalCompletions === 1 ? 'full clear' : 'full clears'}
+            </span>
           </div>
         </section>
       )}
