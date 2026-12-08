@@ -398,7 +398,6 @@ export default function App() {
   );
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [playerRank, setPlayerRank] = useState<number | null>(null);
-  const [totalCompletions, setTotalCompletions] = useState<number>(0);
   const [avgMoves, setAvgMoves] = useState<number | null>(null);
   const [sharedToday, setSharedToday] = useState<boolean>(() => savedLocal?.sharedToday ?? false);
 
@@ -490,7 +489,6 @@ export default function App() {
           setProgress(mergedProgress);
           setLeaderboard(data.leaderboard);
           setPlayerRank(data.playerRank);
-          setTotalCompletions(data.totalCompletions);
           setAvgMoves(data.avgMoves ?? null);
           setSharedToday(data.sharedToday || Boolean(cached?.sharedToday));
           if (mergedProgress[0]?.solved) {
@@ -861,7 +859,6 @@ export default function App() {
             setProgress(data.progress);
             setLeaderboard(data.leaderboard);
             setPlayerRank(data.playerRank);
-            setTotalCompletions(data.totalCompletions);
             setAvgMoves(data.avgMoves ?? null);
           }
         } catch {
@@ -971,7 +968,6 @@ export default function App() {
       if (initRes.ok) {
         const refreshed = (await initRes.json()) as InitResponse;
         setLeaderboard(refreshed.leaderboard);
-        setTotalCompletions(refreshed.totalCompletions);
         setAvgMoves(refreshed.avgMoves ?? null);
       }
     } catch {
@@ -1620,9 +1616,13 @@ export default function App() {
             >
               Clear data
             </button>
-            <span className="num">
-              {totalCompletions} {totalCompletions === 1 ? 'full clear' : 'full clears'}
-            </span>
+            <button
+              type="button"
+              className="text-trigger"
+              onClick={handleToggleMute}
+            >
+              {muted ? 'Unmute' : 'Mute'}
+            </button>
           </div>
         </section>
       )}
