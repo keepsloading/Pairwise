@@ -483,7 +483,6 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showRanks, setShowRanks] = useState<boolean>(false);
-  const [suppressHover, setSuppressHover] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string>('');
 
   // Practice mode state (preserved per difficulty 0, 1, 2)
@@ -499,7 +498,6 @@ export default function App() {
   const autoNextTimeoutRef = useRef<number | null>(null);
   const boardGridRef = useRef<HTMLDivElement | null>(null);
   const sheetActionsRef = useRef<HTMLDivElement | null>(null);
-  const hoverLockUntilRef = useRef<number>(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -654,14 +652,6 @@ export default function App() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [activeBoardIdx, isCurrentSolved, practiceDiff, practiceMode, showClearConfirm, showHelp, showRanks, showResetConfirm, showSheet, viewMode]);
-
-  useEffect(() => {
-    if (!showSheet && viewMode === 'game') {
-      hoverLockUntilRef.current = Date.now() + 250;
-      setSuppressHover(true);
-      setHoveredPair(null);
-    }
-  }, [showSheet, viewMode]);
 
   useEffect(() => {
     if (selectedColor >= currentBoard.colors) {
@@ -2100,18 +2090,7 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`app-shell${suppressHover ? ' no-hover' : ''}`}
-      onPointerMove={
-        suppressHover
-          ? () => {
-              if (Date.now() >= hoverLockUntilRef.current) {
-                setSuppressHover(false);
-              }
-            }
-          : undefined
-      }
-    >
+    <div className="app-shell">
       <header className="top-bar">
         <div className="brand-group">
           <button
@@ -2398,7 +2377,7 @@ export default function App() {
                       : undefined
                   }
                   onMouseEnter={() => {
-                    if (!isFound && !suppressHover) setHoveredPair([a, b]);
+                    if (!isFound) setHoveredPair([a, b]);
                   }}
                   onMouseLeave={() => setHoveredPair(null)}
                   onPointerDown={() => {
