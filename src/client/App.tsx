@@ -483,6 +483,7 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showRanks, setShowRanks] = useState<boolean>(false);
+  const [tutorialReturn, setTutorialReturn] = useState<'play' | 'game' | null>(null);
   const [shareStatus, setShareStatus] = useState<string>('');
 
   // Practice mode state (preserved per difficulty 0, 1, 2)
@@ -707,6 +708,7 @@ export default function App() {
     );
     window.setTimeout(() => {
       if (!hasSeenTutorial() && !hasAnyProgress) {
+        setTutorialReturn(null);
         setViewMode('tutorial');
       } else {
         if (hasAnyProgress) markTutorialSeen();
@@ -724,11 +726,21 @@ export default function App() {
   const tutPairs = useMemo(() => getAllRequiredPairs(2), []);
   const tutFoundSet = useMemo(() => new Set(tutEval.foundPairs), [tutEval.foundPairs]);
 
-  const finishTutorial = useCallback(() => {
+  const exitTutorial = useCallback(() => {
     markTutorialSeen();
+    if (tutorialReturn) {
+      setViewMode(tutorialReturn);
+      setShowSheet(true);
+      setTutorialReturn(null);
+    } else {
+      setViewMode('game');
+    }
+  }, [tutorialReturn]);
+
+  const finishTutorial = useCallback(() => {
     sound.playTap();
-    setViewMode('game');
-  }, []);
+    exitTutorial();
+  }, [exitTutorial]);
 
   const handleTutorialTap = useCallback(
     (idx: number) => {
@@ -771,8 +783,7 @@ export default function App() {
       if (nextEval.solved) {
         sound.playSolveChord();
         window.setTimeout(() => {
-          markTutorialSeen();
-          setViewMode('game');
+          exitTutorial();
         }, 650);
       } else if (nextEval.foundPairs.length > tutEval.foundPairs.length) {
         sound.playPairUnlock(nextEval.foundPairs.length);
@@ -780,7 +791,7 @@ export default function App() {
         sound.playTap();
       }
     },
-    [tutColor, tutEval.foundPairs, tutEval.solved, tutGrid]
+    [exitTutorial, tutColor, tutEval.foundPairs, tutEval.solved, tutGrid]
   );
 
   const startPracticeBoard = useCallback((diff: BoardIndex) => {
@@ -1026,6 +1037,7 @@ export default function App() {
     sound.setTension(false);
     sound.playTap();
     setShowSheet(false);
+    setTutorialReturn(null);
     setPracticeMode(false);
     setPlayTriggered(false);
     setTutGrid([0, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL]);
@@ -1764,6 +1776,7 @@ export default function App() {
                 className="action-tile share-tile"
                 onClick={() => {
                   sound.playTap();
+                  setTutorialReturn(viewMode === 'play' ? 'play' : 'game');
                   setShowHelp(false);
                   setShowSheet(false);
                   setTutGrid([0, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL]);
