@@ -113,7 +113,7 @@ function parseUserProgress(hash: Record<string, string>): {
   }
   const sharedBoards = Math.max(
     0,
-    Number(hash.sharedBoards ?? (hash.shared === '1' ? 3 : 0)) || 0
+    Number(hash.sharedBoards ?? (hash.shared === '1' ? 1 : 0)) || 0
   );
   return {
     progress,
