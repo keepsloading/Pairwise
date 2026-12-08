@@ -58,7 +58,7 @@ export interface RedditLike {
       description?: string;
       buttonLabel?: string;
     };
-  }): Promise<{ id: string }>;
+  }): Promise<{ id: string; approve?: () => Promise<void> }>;
 }
 
 export interface ContextLike {
@@ -545,14 +545,27 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
     await deps.redis.expire(postLockKey, TTL_30_DAYS);
 
     try {
+      await post.approve?.();
+    } catch (err) {
+      console.error('Failed to approve daily post:', err);
+    }
+
+    try {
       const sticky = (await deps.reddit.submitComment({
         id: post.id as `t3_${string}`,
         text: "Drop your spoiler-free **Pairwise** scores below! (Reply here to keep the thread tidy, or hit Share in-game.)",
         runAs: 'APP',
-      })) as { id?: string; distinguish?: (makeSticky?: boolean) => Promise<void> } | undefined;
+      })) as
+        | {
+            id?: string;
+            distinguish?: (makeSticky?: boolean) => Promise<void>;
+            approve?: () => Promise<void>;
+          }
+        | undefined;
       if (sticky?.distinguish) {
         await sticky.distinguish(true);
       }
+      await sticky?.approve?.();
       if (sticky?.id) {
         await deps.redis.set(stickyCommentKey(post.id), sticky.id);
         await deps.redis.expire(stickyCommentKey(post.id), TTL_30_DAYS);
