@@ -681,15 +681,19 @@ export default function App() {
     sound.startAmbient();
     sound.playSolveChord();
     const solvedAll = ([0, 1, 2] as const).every((i) => progress[i]?.solved);
+    const hasAnyProgress = ([0, 1, 2] as const).some(
+      (i) => Boolean(progress[i]?.solved) || (movesByBoard[i] ?? 0) > 0 || (msByBoard[i] ?? 0) > 0
+    );
     window.setTimeout(() => {
-      if (!hasSeenTutorial() && !solvedAll) {
+      if (!hasSeenTutorial() && !hasAnyProgress) {
         setViewMode('tutorial');
       } else {
+        if (hasAnyProgress) markTutorialSeen();
         setViewMode('game');
         if (solvedAll) setShowSheet(true);
       }
     }, 320);
-  }, [playTriggered, progress]);
+  }, [movesByBoard, msByBoard, playTriggered, progress]);
 
   // Tutorial evaluation (1x4, 2 colors, 3 edges for 3 pairs)
   const tutEval = useMemo(
