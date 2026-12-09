@@ -71,6 +71,7 @@ export interface InitResponse {
   totalCompletions: number;
   avgMoves: number | null;
   sharedToday: boolean;
+  seenTutorial?: boolean;
 }
 
 export interface SubmitRequest {

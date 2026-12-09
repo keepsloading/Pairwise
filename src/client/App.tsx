@@ -483,6 +483,7 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showRanks, setShowRanks] = useState<boolean>(false);
+  const [seenTutorialServer, setSeenTutorialServer] = useState<boolean>(false);
   const [tutorialReturn, setTutorialReturn] = useState<'play' | 'game' | null>(null);
   const [shareStatus, setShareStatus] = useState<string>('');
 
@@ -531,6 +532,13 @@ export default function App() {
           setPlayerRank(data.playerRank);
           setAvgMoves(data.avgMoves ?? null);
           setSharedToday(data.sharedToday);
+          if (data.seenTutorial) {
+            setSeenTutorialServer(true);
+            markTutorialSeen();
+          } else if (hasSeenTutorial()) {
+            setSeenTutorialServer(true);
+            void fetch('/api/tutorial-seen', { method: 'POST' }).catch(() => undefined);
+          }
           if (mergedProgress[0]?.solved) {
             setHintDismissed(true);
           }
@@ -707,11 +715,17 @@ export default function App() {
       (i) => Boolean(progress[i]?.solved) || (movesByBoard[i] ?? 0) > 0 || (msByBoard[i] ?? 0) > 0
     );
     window.setTimeout(() => {
-      if (!hasSeenTutorial() && !hasAnyProgress) {
+      if (!hasSeenTutorial() && !seenTutorialServer && !hasAnyProgress) {
         setTutorialReturn(null);
         setViewMode('tutorial');
       } else {
-        if (hasAnyProgress) markTutorialSeen();
+        if (hasAnyProgress || hasSeenTutorial()) {
+          markTutorialSeen();
+          if (!seenTutorialServer) {
+            setSeenTutorialServer(true);
+            void fetch('/api/tutorial-seen', { method: 'POST' }).catch(() => undefined);
+          }
+        }
         if (solvedAll) {
           setPlayTriggered(false);
           setShowSheet(true);
@@ -720,7 +734,7 @@ export default function App() {
         }
       }
     }, 320);
-  }, [movesByBoard, msByBoard, playTriggered, progress]);
+  }, [movesByBoard, msByBoard, playTriggered, progress, seenTutorialServer]);
 
   // Tutorial evaluation (1x4, 2 colors, 3 edges for 3 pairs)
   const tutEval = useMemo(
@@ -732,6 +746,8 @@ export default function App() {
 
   const exitTutorial = useCallback(() => {
     markTutorialSeen();
+    setSeenTutorialServer(true);
+    void fetch('/api/tutorial-seen', { method: 'POST' }).catch(() => undefined);
     if (tutorialReturn) {
       setViewMode(tutorialReturn);
       setShowSheet(true);

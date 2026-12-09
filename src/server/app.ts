@@ -96,6 +96,16 @@ function stickyCommentKey(postId: string): string {
   return `pw:sticky:${postId}`;
 }
 
+function tutorialKey(userId: string): string {
+  return `pw:tut:${userId}`;
+}
+
+function prevUtcDateKey(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d - 1));
+  return dt.toISOString().slice(0, 10);
+}
+
 function parseUserProgress(hash: Record<string, string>): {
   progress: Record<number, UserBoardProgress>;
   sharedBoards: number;
@@ -280,6 +290,7 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
       let username = 'redditor';
       let progress: Record<number, UserBoardProgress> = {};
       let sharedToday = false;
+      let seenTutorial = false;
 
       if (userId) {
         try {
@@ -292,6 +303,19 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         progress = parsed.progress;
         const solvedCount = summarizeProgress(progress).boardsSolved;
         sharedToday = solvedCount > 0 && parsed.sharedBoards >= solvedCount;
+        const tutRaw = await deps.redis.get(tutorialKey(userId));
+        if (tutRaw === '1' || solvedCount > 0) {
+          seenTutorial = true;
+          if (tutRaw !== '1') {
+            await deps.redis.set(tutorialKey(userId), '1');
+          }
+        } else {
+          const prevHash = await deps.redis.hGetAll(userKey(prevUtcDateKey(dateKey), userId));
+          if (prevHash.b0 || prevHash.b1 || prevHash.b2) {
+            seenTutorial = true;
+            await deps.redis.set(tutorialKey(userId), '1');
+          }
+        }
       }
 
       const { leaderboard, playerRank } = await fetchLeaderboard(
@@ -312,6 +336,7 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
         totalCompletions,
         avgMoves,
         sharedToday,
+        seenTutorial,
       };
       res.json(payload);
     } catch (err) {
@@ -410,6 +435,7 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
           await deps.redis.hIncrBy(sKey, 'totalMovesSum', summary.totalMoves);
           await deps.redis.expire(sKey, TTL_30_DAYS);
         }
+        await deps.redis.set(tutorialKey(userId), '1');
       }
 
       const { leaderboard, playerRank } = await fetchLeaderboard(
@@ -433,6 +459,19 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
     } catch (err) {
       console.error('POST /api/submit error:', err);
       res.status(500).json({ error: 'Failed to submit board' });
+    }
+  });
+
+  app.post('/api/tutorial-seen', async (_req, res) => {
+    try {
+      const userId = deps.context.userId;
+      if (userId) {
+        await deps.redis.set(tutorialKey(userId), '1');
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('POST /api/tutorial-seen error:', err);
+      res.status(500).json({ error: 'Failed to save tutorial state' });
     }
   });
 
