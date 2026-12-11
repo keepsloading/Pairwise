@@ -105,6 +105,8 @@ button:disabled {
   color: #ffffff;
   opacity: 0.78;
   padding: 4px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: opacity 0.14s ease, transform 0.08s ease;
 }
 

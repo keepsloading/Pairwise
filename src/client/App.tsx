@@ -1510,9 +1510,9 @@ export default function App() {
             </div>
             <button
               type="button"
-              className="icon-trigger"
+              className="text-trigger"
               aria-label={viewMode === 'game' ? 'Resume' : 'Close'}
-              data-tip={viewMode === 'game' ? 'Resume (Esc)' : 'Close (Esc)'}
+              data-tip="Esc"
               data-tip-pos="bottom"
               data-tip-align="right"
               onClick={() => {
@@ -1520,7 +1520,7 @@ export default function App() {
                 setShowSheet(false);
               }}
             >
-              {viewMode === 'game' ? <PlayIcon /> : <CloseIcon />}
+              {viewMode === 'game' ? 'Resume' : 'Close'}
             </button>
           </div>
 
