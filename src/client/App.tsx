@@ -502,8 +502,6 @@ export default function App() {
   const sheetActionsRef = useRef<HTMLDivElement | null>(null);
   const viewModeRef = useRef<ViewMode>(viewMode);
   viewModeRef.current = viewMode;
-  const viewModeRef = useRef<ViewMode>(viewMode);
-  viewModeRef.current = viewMode;
 
   useEffect(() => {
     let cancelled = false;
@@ -573,17 +571,6 @@ export default function App() {
           setMovesByBoard(nextMoves);
           setMsByBoard(nextMs);
           setActiveBoardIdx(firstUnsolved ?? 0);
-
-          const hasServerProgress = Object.values(mergedProgress).some((p) => p?.solved);
-          if (viewModeRef.current === 'tutorial' && (data.seenTutorial || hasServerProgress)) {
-            const allSolved = ([0, 1, 2] as const).every((i) => mergedProgress[i]?.solved);
-            if (allSolved) {
-              setViewMode('play');
-              setShowSheet(true);
-            } else {
-              setViewMode('game');
-            }
-          }
 
           const hasServerProgress = Object.values(mergedProgress).some((p) => p?.solved);
           if (viewModeRef.current === 'tutorial' && (data.seenTutorial || hasServerProgress)) {
@@ -1305,6 +1292,11 @@ export default function App() {
           setShowSheet((prev) => !prev);
           return;
         }
+        if (key === 'm') {
+          e.preventDefault();
+          handleToggleMute();
+          return;
+        }
         if (showSheet && handleSheetArrowNav(e)) {
           return;
         }
@@ -1320,10 +1312,6 @@ export default function App() {
           return;
         }
 
-        if (key === 'm') {
-          handleToggleMute();
-          return;
-        }
         if (key === 'r' && !isCurrentSolved) {
           sound.playTap();
           setShowResetConfirm(true);
@@ -1538,9 +1526,6 @@ export default function App() {
               type="button"
               className="text-trigger"
               aria-label={viewMode === 'game' ? 'Resume' : 'Close'}
-              data-tip="Esc"
-              data-tip-pos="bottom"
-              data-tip-align="right"
               onClick={() => {
                 sound.playTap();
                 setShowSheet(false);
@@ -2020,9 +2005,6 @@ export default function App() {
               type="button"
               className="text-trigger"
               onClick={finishTutorial}
-              data-tip="Skip tutorial"
-              data-tip-pos="bottom"
-              data-tip-align="right"
             >
               Skip
             </button>
@@ -2170,9 +2152,6 @@ export default function App() {
                 sound.playTap();
                 setPracticeMode(false);
               }}
-              data-tip="Back to daily"
-              data-tip-pos="bottom"
-              data-tip-align="left"
             >
               Daily
             </button>
