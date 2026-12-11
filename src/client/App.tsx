@@ -502,6 +502,8 @@ export default function App() {
   const sheetActionsRef = useRef<HTMLDivElement | null>(null);
   const viewModeRef = useRef<ViewMode>(viewMode);
   viewModeRef.current = viewMode;
+  const viewModeRef = useRef<ViewMode>(viewMode);
+  viewModeRef.current = viewMode;
 
   useEffect(() => {
     let cancelled = false;
@@ -571,6 +573,17 @@ export default function App() {
           setMovesByBoard(nextMoves);
           setMsByBoard(nextMs);
           setActiveBoardIdx(firstUnsolved ?? 0);
+
+          const hasServerProgress = Object.values(mergedProgress).some((p) => p?.solved);
+          if (viewModeRef.current === 'tutorial' && (data.seenTutorial || hasServerProgress)) {
+            const allSolved = ([0, 1, 2] as const).every((i) => mergedProgress[i]?.solved);
+            if (allSolved) {
+              setViewMode('play');
+              setShowSheet(true);
+            } else {
+              setViewMode('game');
+            }
+          }
 
           const hasServerProgress = Object.values(mergedProgress).some((p) => p?.solved);
           if (viewModeRef.current === 'tutorial' && (data.seenTutorial || hasServerProgress)) {
