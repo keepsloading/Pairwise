@@ -325,6 +325,12 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
       );
       const { totalCompletions, avgMoves } = await fetchDailyStats(deps.redis, dateKey);
 
+      if (deps.context.subredditName && deps.reddit.submitCustomPost) {
+        void createDailyPost(true).catch((err) => {
+          console.error('Fallback daily post error:', err);
+        });
+      }
+
       const payload: InitResponse = {
         dateKey,
         dayNumber,
@@ -580,19 +586,29 @@ export function createApp(customDeps?: Partial<ServerDeps>): Express {
     if (dedupeByDay) {
       const existing = await deps.redis.get(postLockKey);
       if (existing) return { id: existing };
+      await deps.redis.set(postLockKey, 'pending');
+      await deps.redis.expire(postLockKey, 120);
     }
     const dayNumber = getDayNumber(dateKey);
-    const post = await deps.reddit.submitCustomPost({
-      subredditName,
-      title: `Pairwise · #${dayNumber}`,
-      entry: 'default',
-      splash: {
-        appDisplayName: 'Pairwise',
-        heading: `Pairwise · #${dayNumber}`,
-        description: 'Place colors side by side to match every pair.',
-        buttonLabel: 'Play',
-      },
-    });
+    let post: { id: string; approve?: () => Promise<void> };
+    try {
+      post = await deps.reddit.submitCustomPost({
+        subredditName,
+        title: `Pairwise · #${dayNumber}`,
+        entry: 'default',
+        splash: {
+          appDisplayName: 'Pairwise',
+          heading: `Pairwise · #${dayNumber}`,
+          description: 'Place colors side by side to match every pair.',
+          buttonLabel: 'Play',
+        },
+      });
+    } catch (err) {
+      if (dedupeByDay) {
+        await deps.redis.del(postLockKey);
+      }
+      throw err;
+    }
     await deps.redis.set(postLockKey, post.id);
     await deps.redis.expire(postLockKey, TTL_30_DAYS);
 

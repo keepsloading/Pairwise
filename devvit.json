@@ -33,12 +33,13 @@
     "tasks": {
       "daily-pairwise-post": {
         "endpoint": "/internal/daily-post",
-        "cron": "0 0 * * *"
+        "cron": "5 0 * * *"
       }
     }
   },
   "triggers": {
-    "onAppInstall": "/internal/daily-post"
+    "onAppInstall": "/internal/daily-post",
+    "onAppUpgrade": "/internal/daily-post"
   },
   "menu": {
     "items": [
