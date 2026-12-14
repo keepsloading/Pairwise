@@ -247,7 +247,7 @@ class SoundEngine {
     });
   }
 
-  /** Pleasant rising C-pentatonic chime when a new pair is unlocked. */
+  /** Play a rising C-pentatonic chime when a new pair is found. */
   public playPairUnlock(foundCount: number): void {
     const freq = PAIR_PENTATONIC_HZ[Math.max(0, foundCount - 1) % PAIR_PENTATONIC_HZ.length];
     this.playVoice({
@@ -272,7 +272,7 @@ class SoundEngine {
     });
   }
 
-  /** Gentle two-note chime on home load (only plays if audio is already unlocked). */
+  /** Play a two-note chime on home load if audio is already unlocked. */
   public playReadyChime(): void {
     [392.0, 523.25].forEach((freq, idx) => {
       this.playVoice(
